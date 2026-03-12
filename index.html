@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Leadership Evolution Simulator</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#FFE600',
+                        gradStart: '#FFF56D',
+                        gradEnd: '#FEEB00',
+                        dark: '#000000',
+                        light: '#FFFFFF',
+                        blue: '#0094FF',
+                        purple: '#7E2EEF',
+                        pink: '#FF2D7A',
+                        green: '#8DDE00',
+                        grayBg: '#FAFAFA'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        heading: ['Poppins', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        'card': '0 10px 40px -10px rgba(0, 0, 0, 0.08)',
+                        'hover': '0 20px 40px -10px rgba(255, 230, 0, 0.25)',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        body {
+            background-color: #FAFAFA;
+            color: #000000;
+            overflow-x: hidden;
+        }
+
+        .gradient-bg {
+            background: linear-gradient(135deg, #FFF56D 0%, #FEEB00 100%);
+        }
+
+        .highlight-yellow {
+            background-color: #FFE600;
+            padding: 0.125rem 0.375rem;
+            border-radius: 0.25rem;
+            font-weight: 600;
+            color: #000000;
+            display: inline-block;
+        }
+
+        /* Phase Transitions */
+        .phase-container {
+            display: none;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 0.5s ease, transform 0.5s ease;
+        }
+        
+        .phase-container.active {
+            display: block;
+        }
+        
+        .phase-container.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Interactive Elements */
+        .choice-card {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 2px solid transparent;
+        }
+        
+        .choice-card:hover {
+            transform: translateY(-4px);
+            border-color: #000000;
+            box-shadow: 0 20px 40px -10px rgba(255, 230, 0, 0.25);
+        }
+
+        .choice-card.selected {
+            border-color: #000000;
+            background-color: #FAFAFA;
+            box-shadow: 0 0 0 4px #FFE600;
+        }
+
+        /* Point Allocator Buttons */
+        .btn-alloc {
+            transition: all 0.2s;
+        }
+        .btn-alloc:active {
+            transform: scale(0.95);
+        }
+        .btn-alloc:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Stat Bars */
+        .stat-bar-fill {
+            transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);
+            width: 0%;
+        }
+
+        /* Icon styling with yellow accent */
+        .icon-accent-wrapper {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .icon-accent-wrapper::before {
+            content: '';
+            position: absolute;
+            width: 60%;
+            height: 60%;
+            background-color: #FFE600;
+            border-radius: 50%;
+            z-index: 0;
+            bottom: 10%;
+            right: 10%;
+        }
+        .icon-accent-wrapper svg {
+            position: relative;
+            z-index: 1;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-primary selection:text-dark font-sans pb-24 min-h-screen flex flex-col">
+
+    <!-- Header Section -->
+    <header class="gradient-bg py-10 px-6 shadow-sm relative overflow-hidden shrink-0">
+        <div class="max-w-5xl mx-auto flex items-center justify-between relative z-10">
+            <div>
+                <span class="inline-block py-1 px-3 rounded-full bg-dark text-primary font-bold text-xs tracking-wider mb-2 uppercase">Section 2 Simulator</span>
+                <h1 class="font-heading font-extrabold text-2xl md:text-3xl tracking-tight text-dark">
+                    Leadership Evolution
+                </h1>
+            </div>
+            
+            <!-- Progress Indicator -->
+            <div class="hidden md:flex gap-2">
+                <div class="h-2 w-8 rounded-full bg-dark transition-all duration-300" id="prog-1"></div>
+                <div class="h-2 w-8 rounded-full bg-dark/20 transition-all duration-300" id="prog-2"></div>
+                <div class="h-2 w-8 rounded-full bg-dark/20 transition-all duration-300" id="prog-3"></div>
+                <div class="h-2 w-8 rounded-full bg-dark/20 transition-all duration-300" id="prog-4"></div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-grow flex items-center justify-center p-6 mt-8">
+        <div class="max-w-4xl w-full">
+
+            <!-- ==========================================
+                 PHASE 1: THE ORIGIN CHOICE
+                 ========================================== -->
+            <div id="phase-1" class="phase-container active visible">
+                <div class="text-center mb-10">
+                    <h2 class="font-heading font-bold text-3xl md:text-4xl text-dark mb-4">Phase 1: The Origin Choice</h2>
+                    <p class="text-gray-600 max-w-2xl mx-auto text-lg">Where does leadership come from? Choose your starting philosophy to begin building your leader's profile.</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Great Man Theory -->
+                    <button onclick="selectOrigin('born')" class="choice-card bg-white rounded-2xl p-8 text-left border-2 border-gray-100 shadow-card focus:outline-none w-full group">
+                        <div class="icon-accent-wrapper w-16 h-16 mb-6">
+                            <i data-lucide="crown" class="w-10 h-10 text-dark"></i>
+                        </div>
+                        <h3 class="font-heading font-bold text-2xl text-dark mb-3">"Great Man" Theory</h3>
+                        <p class="text-gray-600 mb-4 line-clamp-3">The belief that leaders are <span class="font-bold text-dark">born, not made</span>. You start with inherent qualities that destiny calls upon in times of need.</p>
+                        <span class="text-sm font-semibold text-primary bg-dark px-3 py-1 rounded-full opacity-0 group-hover:opacity-100 transition-opacity">Select Origin</span>
+                    </button>
+
+                    <!-- Behavioral Theory -->
+                    <button onclick="selectOrigin('made')" class="choice-card bg-white rounded-2xl p-8 text-left border-2 border-gray-100 shadow-card focus:outline-none w-full group">
+                        <div class="icon-accent-wrapper w-16 h-16 mb-6">
+                            <i data-lucide="book-open" class="w-10 h-10 text-dark"></i>
+                        </div>
+                        <h3 class="font-heading font-bold text-2xl text-dark mb-3">Behavioral Theory</h3>
+                        <p class="text-gray-600 mb-4 line-clamp-3">The belief that leadership is a <span class="font-bold text-dark">learned skill</span>. Anyone can develop these traits through practice, feedback, and behavioral change.</p>
+                        <span class="text-sm font-semibold text-primary bg-dark px-3 py-1 rounded-full opacity-0 group-hover:opacity-100 transition-opacity">Select Origin</span>
+                    </button>
+                </div>
+            </div>
+
+
+            <!-- ==========================================
+                 PHASE 2: THE BIG FIVE PROFILE
+                 ========================================== -->
+            <div id="phase-2" class="phase-container">
+                <div class="text-center mb-10">
+                    <h2 class="font-heading font-bold text-3xl md:text-4xl text-dark mb-4">Phase 2: The Big Five Profile</h2>
+                    <p class="text-gray-600 max-w-2xl mx-auto text-lg">Allocate your <span class="font-bold text-dark border-b-2 border-primary">10 Innate Points</span>. Research shows that certain traits heavily predict long-term success, while others predict who gets promoted.</p>
+                </div>
+
+                <div class="bg-white rounded-[2rem] shadow-card p-8 md:p-10 border border-gray-100 relative overflow-hidden">
+                    
+                    <!-- Points Display -->
+                    <div class="bg-dark text-white rounded-xl p-4 flex justify-between items-center mb-8">
+                        <span class="font-heading font-semibold">Points Remaining</span>
+                        <div class="flex items-center gap-2">
+                            <span id="points-display" class="font-heading font-bold text-3xl text-primary">10</span>
+                            <i data-lucide="zap" class="w-6 h-6 text-primary fill-primary"></i>
+                        </div>
+                    </div>
+
+                    <div class="space-y-6">
+                        <!-- Openness -->
+                        <div class="flex flex-col md:flex-row md:items-center justify-between p-4 rounded-xl hover:bg-gray-50 transition-colors border border-transparent hover:border-gray-200">
+                            <div class="mb-4 md:mb-0 md:w-2/3">
+                                <h4 class="font-heading font-bold text-lg text-dark flex items-center gap-2">
+                                    <i data-lucide="lightbulb" class="w-5 h-5 text-purple"></i> Openness to Experience
+                                </h4>
+                                <p class="text-sm text-gray-500 mt-1">Predicts adaptability, creativity, and strategic thinking. High correlation with effectiveness.</p>
+                            </div>
+                            <div class="flex items-center gap-4 bg-gray-100 rounded-full px-2 py-1">
+                                <button onclick="updateTrait('openness', -1)" class="btn-alloc w-10 h-10 rounded-full bg-white text-dark shadow-sm hover:bg-gray-200 flex items-center justify-center font-bold text-xl">-</button>
+                                <span id="val-openness" class="font-heading font-bold text-xl w-6 text-center">0</span>
+                                <button onclick="updateTrait('openness', 1)" class="btn-alloc w-10 h-10 rounded-full bg-dark text-primary shadow-sm hover:bg-gray-800 flex items-center justify-center font-bold text-xl">+</button>
+                            </div>
+                        </div>
+
+                        <!-- Conscientiousness -->
+                        <div class="flex flex-col md:flex-row md:items-center justify-between p-4 rounded-xl hover:bg-gray-50 transition-colors border border-transparent hover:border-gray-200">
+                            <div class="mb-4 md:mb-0 md:w-2/3">
+                                <h4 class="font-heading font-bold text-lg text-dark flex items-center gap-2">
+                                    <i data-lucide="check-square" class="w-5 h-5 text-blue"></i> Conscientiousness
+                                </h4>
+                                <p class="text-sm text-gray-500 mt-1">Predicts reliability, execution, and organization. Strongest predictor of sustained success.</p>
+                            </div>
+                            <div class="flex items-center gap-4 bg-gray-100 rounded-full px-2 py-1">
+                                <button onclick="updateTrait('conscientiousness', -1)" class="btn-alloc w-10 h-10 rounded-full bg-white text-dark shadow-sm hover:bg-gray-200 flex items-center justify-center font-bold text-xl">-</button>
+                                <span id="val-conscientiousness" class="font-heading font-bold text-xl w-6 text-center">0</span>
+                                <button onclick="updateTrait('conscientiousness', 1)" class="btn-alloc w-10 h-10 rounded-full bg-dark text-primary shadow-sm hover:bg-gray-800 flex items-center justify-center font-bold text-xl">+</button>
+                            </div>
+                        </div>
+
+                        <!-- Extraversion -->
+                        <div class="flex flex-col md:flex-row md:items-center justify-between p-4 rounded-xl hover:bg-gray-50 transition-colors border border-transparent hover:border-gray-200">
+                            <div class="mb-4 md:mb-0 md:w-2/3">
+                                <h4 class="font-heading font-bold text-lg text-dark flex items-center gap-2">
+                                    <i data-lucide="users" class="w-5 h-5 text-pink"></i> Extraversion
+                                </h4>
+                                <p class="text-sm text-gray-500 mt-1">Predicts sociability and energy. Strongest predictor of <span class="font-semibold text-dark">getting hired</span> into leadership roles.</p>
+                            </div>
+                            <div class="flex items-center gap-4 bg-gray-100 rounded-full px-2 py-1">
+                                <button onclick="updateTrait('extraversion', -1)" class="btn-alloc w-10 h-10 rounded-full bg-white text-dark shadow-sm hover:bg-gray-200 flex items-center justify-center font-bold text-xl">-</button>
+                                <span id="val-extraversion" class="font-heading font-bold text-xl w-6 text-center">0</span>
+                                <button onclick="updateTrait('extraversion', 1)" class="btn-alloc w-10 h-10 rounded-full bg-dark text-primary shadow-sm hover:bg-gray-800 flex items-center justify-center font-bold text-xl">+</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-8 text-center border-t border-gray-100 pt-8">
+                        <button id="btn-phase2-next" onclick="nextPhase(3)" disabled class="bg-dark text-white px-8 py-4 rounded-full font-heading font-bold text-lg transition-all duration-300 hover:bg-gray-800 hover:shadow-lg hover:scale-105 disabled:opacity-50 disabled:hover:scale-100 disabled:hover:shadow-none disabled:cursor-not-allowed">
+                            Confirm Profile & Continue <i data-lucide="arrow-right" class="inline w-5 h-5 ml-2"></i>
+                        </button>
+                        <p id="msg-allocate" class="text-sm text-pink font-medium mt-3">Please spend all 10 points to continue.</p>
+                    </div>
+                </div>
+            </div>
+
+
+            <!-- ==========================================
+                 PHASE 3: THE SIX C's CRISIS
+                 ========================================== -->
+            <div id="phase-3" class="phase-container">
+                <div class="text-center mb-10">
+                    <span class="inline-block py-1 px-3 rounded-full bg-pink/10 text-pink font-semibold text-sm mb-3">Indra Nooyi's Pillars</span>
+                    <h2 class="font-heading font-bold text-3xl md:text-4xl text-dark mb-4">Phase 3: The Crisis</h2>
+                    <p class="text-gray-600 max-w-2xl mx-auto text-lg">Your traits define your baseline, but your actions define your legacy. Face the dilemma below.</p>
+                </div>
+
+                <div class="bg-dark text-white rounded-[2rem] shadow-card border border-dark overflow-hidden">
+                    <div class="p-8 md:p-10 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAiIGhlaWdodD0iMjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGNpcmNsZSBjeD0iMiIgY3k9IjIiIHI9IjIiIGZpbGw9InJnYmEoMjU1LDI1NSwyNTUsMC4wNSkiLz48L3N2Zz4=')]">
+                        <div class="icon-accent-wrapper w-14 h-14 mb-6">
+                            <i data-lucide="alert-triangle" class="w-8 h-8 text-white"></i>
+                        </div>
+                        <h3 class="font-heading font-bold text-2xl mb-4 text-primary">The Palm Oil Dilemma</h3>
+                        <p class="text-gray-300 text-lg leading-relaxed mb-8">
+                            You are the CEO. A recent report reveals that your most profitable product uses palm oil sourced from environmentally destructive farms. Switching to sustainable oil will temporarily hurt profits and anger investors. Ignoring it damages your brand's integrity. <br><br> <span class="font-bold text-white">How do you lead your company through this?</span>
+                        </p>
+
+                        <div class="space-y-4">
+                            <button onclick="selectCrisis('courage')" class="w-full text-left p-6 rounded-xl border-2 border-gray-600 hover:border-primary hover:bg-white/5 transition-all group flex items-start gap-4">
+                                <div class="bg-gray-800 p-3 rounded-full shrink-0 group-hover:bg-primary group-hover:text-dark transition-colors">
+                                    <i data-lucide="shield" class="w-6 h-6"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-heading font-bold text-xl mb-1 group-hover:text-primary transition-colors">Courage</h4>
+                                    <p class="text-sm text-gray-400">Take the financial risk immediately. Switch the supplier to protect the long-term vision, accepting short-term investor friction.</p>
+                                </div>
+                            </button>
+
+                            <button onclick="selectCrisis('communication')" class="w-full text-left p-6 rounded-xl border-2 border-gray-600 hover:border-blue hover:bg-white/5 transition-all group flex items-start gap-4">
+                                <div class="bg-gray-800 p-3 rounded-full shrink-0 group-hover:bg-blue group-hover:text-white transition-colors">
+                                    <i data-lucide="message-square" class="w-6 h-6"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-heading font-bold text-xl mb-1 group-hover:text-blue transition-colors">Communication</h4>
+                                    <p class="text-sm text-gray-400">Hold a massive town hall. Articulate a clear, inspiring timeline for change to align the team and investors before acting.</p>
+                                </div>
+                            </button>
+
+                            <button onclick="selectCrisis('moral')" class="w-full text-left p-6 rounded-xl border-2 border-gray-600 hover:border-green hover:bg-white/5 transition-all group flex items-start gap-4">
+                                <div class="bg-gray-800 p-3 rounded-full shrink-0 group-hover:bg-green group-hover:text-white transition-colors">
+                                    <i data-lucide="compass" class="w-6 h-6"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-heading font-bold text-xl mb-1 group-hover:text-green transition-colors">Moral Compass</h4>
+                                    <p class="text-sm text-gray-400">Lead with strict integrity. Publish a transparent apology, halt production of the item entirely, and set a new industry ethical standard.</p>
+                                </div>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+
+            <!-- ==========================================
+                 PHASE 4: THE PERFORMANCE MIRROR
+                 ========================================== -->
+            <div id="phase-4" class="phase-container">
+                <div class="text-center mb-10">
+                    <h2 class="font-heading font-bold text-3xl md:text-4xl text-dark mb-4">Phase 4: The Performance Mirror</h2>
+                    <p class="text-gray-600 max-w-2xl mx-auto text-lg">Your combined traits and situational choices generated the following leadership outcomes.</p>
+                </div>
+
+                <div class="bg-white rounded-[2rem] shadow-card border border-gray-100 overflow-hidden">
+                    
+                    <!-- Metrics Dashboard -->
+                    <div class="p-8 md:p-10 border-b border-gray-100">
+                        <h3 class="font-heading font-bold text-2xl text-dark mb-8 flex items-center gap-3">
+                            <i data-lucide="bar-chart-2" class="w-6 h-6 text-primary"></i> Organizational Metrics
+                        </h3>
+
+                        <div class="space-y-8">
+                            <!-- Effectiveness Bar -->
+                            <div>
+                                <div class="flex justify-between font-heading font-semibold text-sm mb-2">
+                                    <span class="text-dark">Effectiveness</span>
+                                    <span id="score-effect" class="text-dark font-bold">0%</span>
+                                </div>
+                                <div class="w-full bg-gray-100 rounded-full h-4 overflow-hidden">
+                                    <div id="bar-effect" class="stat-bar-fill h-full bg-purple rounded-full relative"></div>
+                                </div>
+                            </div>
+
+                            <!-- Extra Effort Bar -->
+                            <div>
+                                <div class="flex justify-between font-heading font-semibold text-sm mb-2">
+                                    <span class="text-dark">Extra Effort (Team Drive)</span>
+                                    <span id="score-effort" class="text-dark font-bold">0%</span>
+                                </div>
+                                <div class="w-full bg-gray-100 rounded-full h-4 overflow-hidden">
+                                    <div id="bar-effort" class="stat-bar-fill h-full bg-blue rounded-full relative"></div>
+                                </div>
+                            </div>
+
+                            <!-- Satisfaction Bar -->
+                            <div>
+                                <div class="flex justify-between font-heading font-semibold text-sm mb-2">
+                                    <span class="text-dark">Team Satisfaction</span>
+                                    <span id="score-sat" class="text-dark font-bold">0%</span>
+                                </div>
+                                <div class="w-full bg-gray-100 rounded-full h-4 overflow-hidden">
+                                    <div id="bar-sat" class="stat-bar-fill h-full bg-green rounded-full relative"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Summary & Development Gaps -->
+                    <div class="bg-gray-50 p-8 md:p-10">
+                        <h3 class="font-heading font-bold text-xl text-dark mb-4">Diagnostic Summary</h3>
+                        
+                        <div class="prose prose-gray max-w-none">
+                            <p id="summary-origin" class="mb-4 text-gray-700"></p>
+                            <p id="summary-traits" class="mb-4 text-gray-700"></p>
+                            
+                            <div class="bg-white border-l-4 border-primary p-5 rounded-r-xl mt-6 shadow-sm">
+                                <h4 class="font-heading font-bold text-dark flex items-center gap-2 mb-2">
+                                    <i data-lucide="target" class="w-5 h-5 text-primary"></i> Behavioral Learning Steps
+                                </h4>
+                                <p id="summary-gap" class="text-sm text-gray-700 font-medium"></p>
+                            </div>
+                        </div>
+
+                        <div class="mt-8 text-center">
+                            <button onclick="resetGame()" class="text-dark font-semibold border-b-2 border-dark hover:text-primary hover:border-primary transition-colors pb-1">Restart Simulator</button>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <script>
+        // Initialize Icons
+        lucide.createIcons();
+
+        // Game State
+        const state = {
+            origin: null, // 'born' or 'made'
+            traits: {
+                openness: 0,
+                conscientiousness: 0,
+                extraversion: 0
+            },
+            crisisChoice: null, // 'courage', 'communication', 'moral'
+            pointsTotal: 10
+        };
+
+        // --- Navigation Logic ---
+        function showPhase(phaseNum) {
+            // Hide all phases
+            document.querySelectorAll('.phase-container').forEach(el => {
+                el.classList.remove('visible');
+                setTimeout(() => {
+                    el.classList.remove('active');
+                }, 500); // match CSS transition
+            });
+
+            // Update Progress Bar
+            for(let i=1; i<=4; i++) {
+                const prog = document.getElementById(`prog-${i}`);
+                if(i <= phaseNum) {
+                    prog.classList.remove('bg-dark/20');
+                    prog.classList.add('bg-dark');
+                } else {
+                    prog.classList.add('bg-dark/20');
+                    prog.classList.remove('bg-dark');
+                }
+            }
+
+            // Show target phase
+            setTimeout(() => {
+                const target = document.getElementById(`phase-${phaseNum}`);
+                target.classList.add('active');
+                
+                // Allow display:block to render before triggering opacity transition
+                setTimeout(() => {
+                    target.classList.add('visible');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                    
+                    if(phaseNum === 4) {
+                        calculateResults();
+                    }
+                }, 50);
+            }, 500);
+        }
+
+        function nextPhase(num) {
+            showPhase(num);
+        }
+
+        // --- Phase 1: Origin ---
+        function selectOrigin(choice) {
+            state.origin = choice;
+            nextPhase(2);
+        }
+
+        // --- Phase 2: Traits ---
+        function updateTrait(trait, delta) {
+            const currentVal = state.traits[trait];
+            const currentSpent = state.traits.openness + state.traits.conscientiousness + state.traits.extraversion;
+            
+            // Check limits
+            if (delta > 0 && currentSpent >= state.pointsTotal) return; // Max points spent
+            if (delta < 0 && currentVal <= 0) return; // Cannot go below 0
+
+            // Update state
+            state.traits[trait] += delta;
+            
+            // Update UI Numbers
+            document.getElementById(`val-${trait}`).innerText = state.traits[trait];
+            
+            const newSpent = state.traits.openness + state.traits.conscientiousness + state.traits.extraversion;
+            const remaining = state.pointsTotal - newSpent;
+            document.getElementById('points-display').innerText = remaining;
+
+            // Handle Button State
+            const btnNext = document.getElementById('btn-phase2-next');
+            const msgAlloc = document.getElementById('msg-allocate');
+            
+            if (remaining === 0) {
+                btnNext.disabled = false;
+                msgAlloc.classList.add('opacity-0');
+            } else {
+                btnNext.disabled = true;
+                msgAlloc.classList.remove('opacity-0');
+            }
+
+            // Disable/Enable +/- buttons based on limits
+            document.querySelectorAll('.btn-alloc').forEach(btn => {
+                const isPlus = btn.innerText === '+';
+                if (isPlus) {
+                    btn.disabled = (remaining === 0);
+                }
+            });
+        }
+
+        // --- Phase 3: Crisis ---
+        function selectCrisis(choice) {
+            state.crisisChoice = choice;
+            nextPhase(4);
+        }
+
+        // --- Phase 4: Results Engine ---
+        function calculateResults() {
+            // Base Scores
+            let eff = 30; // Effectiveness
+            let efe = 30; // Extra Effort
+            let sat = 30; // Satisfaction
+
+            // Trait Modifiers
+            // Research logic: Conscientiousness/Openness predict success/effectiveness. Extraversion predicts satisfaction/visibility.
+            eff += (state.traits.openness * 4) + (state.traits.conscientiousness * 5);
+            efe += (state.traits.openness * 3) + (state.traits.conscientiousness * 4);
+            sat += (state.traits.extraversion * 6) + (state.traits.openness * 1);
+
+            // Crisis Modifiers
+            if (state.crisisChoice === 'courage') {
+                efe += 25; // Bold action inspires effort
+                sat -= 10; // Friction with investors/some team members
+                eff += 10;
+            } else if (state.crisisChoice === 'communication') {
+                sat += 25; // Alignment creates satisfaction
+                eff += 15;
+                efe += 5;
+            } else if (state.crisisChoice === 'moral') {
+                eff += 25; // Doing the right thing ensures long term viability
+                sat += 15;
+                efe += 10;
+            }
+
+            // Cap at 100
+            eff = Math.min(100, eff);
+            efe = Math.min(100, efe);
+            sat = Math.min(100, sat);
+
+            // Animate Bars
+            setTimeout(() => {
+                document.getElementById('bar-effect').style.width = eff + '%';
+                document.getElementById('score-effect').innerText = eff + '%';
+
+                document.getElementById('bar-effort').style.width = efe + '%';
+                document.getElementById('score-effort').innerText = efe + '%';
+
+                document.getElementById('bar-sat').style.width = sat + '%';
+                document.getElementById('score-sat').innerText = sat + '%';
+            }, 300);
+
+            generateSummaryText();
+        }
+
+        function generateSummaryText() {
+            const elOrigin = document.getElementById('summary-origin');
+            const elTraits = document.getElementById('summary-traits');
+            const elGap = document.getElementById('summary-gap');
+
+            // 1. Origin Flavor
+            if (state.origin === 'born') {
+                elOrigin.innerHTML = `You started with the <span class="highlight-yellow">"Great Man"</span> philosophy, relying on inherent traits. While traits provide a baseline, remember that modern Behavioral Theory proves effectiveness requires active learning and adaptation.`;
+            } else {
+                elOrigin.innerHTML = `You chose the <span class="highlight-yellow">Behavioral Theory</span> perspective. This growth mindset is crucial, as the best leaders actively refine their behaviors regardless of their innate starting traits.`;
+            }
+
+            // 2. Trait & Action Summary
+            let traitPraise = "";
+            if (state.traits.conscientiousness >= 4) {
+                traitPraise = "Your high conscientiousness ensures strong execution.";
+            } else if (state.traits.openness >= 4) {
+                traitPraise = "Your high openness allows for excellent strategic adaptability.";
+            } else if (state.traits.extraversion >= 4) {
+                traitPraise = "Your extraversion likely helped you secure this leadership position quickly.";
+            }
+
+            let actionResult = "";
+            if (state.crisisChoice === 'courage') actionResult = "By choosing Courage during the crisis, you demanded extra effort from your team, though it caused some short-term satisfaction friction.";
+            if (state.crisisChoice === 'communication') actionResult = "By focusing on Communication, you prioritized team alignment and satisfaction, smoothing the transition.";
+            if (state.crisisChoice === 'moral') actionResult = "Relying on your Moral Compass established immense long-term trust, significantly boosting your overall organizational effectiveness.";
+
+            elTraits.innerText = `${traitPraise} ${actionResult}`;
+
+            // 3. Gap Identification (Find lowest trait)
+            let lowestTrait = 'openness';
+            let lowestVal = state.traits.openness;
+
+            if (state.traits.conscientiousness < lowestVal) {
+                lowestTrait = 'conscientiousness';
+                lowestVal = state.traits.conscientiousness;
+            }
+            if (state.traits.extraversion < lowestVal) {
+                lowestTrait = 'extraversion';
+                lowestVal = state.traits.extraversion;
+            }
+
+            if (lowestTrait === 'openness') {
+                elGap.innerHTML = `<span class="font-bold text-dark">Gap identified: Low Openness.</span> Behavioral Step: Consciously seek out dissenting opinions and schedule "innovation time" to prevent rigid, outdated strategies.`;
+            } else if (lowestTrait === 'conscientiousness') {
+                elGap.innerHTML = `<span class="font-bold text-dark">Gap identified: Low Conscientiousness.</span> Behavioral Step: Implement strict project management frameworks and delegate execution tracking to detail-oriented team members.`;
+            } else {
+                elGap.innerHTML = `<span class="font-bold text-dark">Gap identified: Low Extraversion.</span> Behavioral Step: While you may be analytical, leadership requires visibility. Schedule regular town halls and one-on-ones to ensure your vision is heard.`;
+            }
+        }
+
+        function resetGame() {
+            // Reset State
+            state.origin = null;
+            state.traits = { openness: 0, conscientiousness: 0, extraversion: 0 };
+            state.crisisChoice = null;
+
+            // Reset UI Phase 2
+            document.getElementById('val-openness').innerText = '0';
+            document.getElementById('val-conscientiousness').innerText = '0';
+            document.getElementById('val-extraversion').innerText = '0';
+            document.getElementById('points-display').innerText = '10';
+            document.getElementById('btn-phase2-next').disabled = true;
+            document.getElementById('msg-allocate').classList.remove('opacity-0');
+            
+            document.querySelectorAll('.btn-alloc').forEach(btn => {
+                if (btn.innerText === '+') btn.disabled = false;
+            });
+
+            // Reset UI Phase 4 Bars
+            document.getElementById('bar-effect').style.width = '0%';
+            document.getElementById('bar-effort').style.width = '0%';
+            document.getElementById('bar-sat').style.width = '0%';
+
+            // Go back to start
+            showPhase(1);
+        }
+
+    </script>
+</body>
+</html>
